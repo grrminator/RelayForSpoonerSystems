@@ -1,0 +1,11 @@
+# build output
+bin/
+obj/
+out/
+publish/
+*.user
+.vs/
+
+# never commit relay settings (they hold your shared token) - they live in %APPDATA%\SpoonerRelay anyway
+relay.json
+relay.log
