@@ -1,5 +1,36 @@
 # Spooner Relay
 
+$${\color{red}\LARGE\textbf{This program was not made, nor endorsed}}$$
+
+$${\color{red}\LARGE\textbf{by Citizen Spooner, he cannot assist you}}$$
+
+$${\color{red}\LARGE\textbf{in troubleshooting the relay, or the}}$$
+
+$${\color{red}\LARGE\textbf{android port. Do not contact him, or join}}$$
+
+$${\color{red}\LARGE\textbf{his discord asking for help, he will NOT}}$$
+
+$${\color{red}\LARGE\textbf{help you with them as he did not make them}}$$
+
+$${\color{red}\LARGE\textbf{or assist in their creation. If you have an}}$$
+
+$${\color{red}\LARGE\textbf{issue, please submit the issue to this}}$$
+
+$${\color{red}\LARGE\textbf{github repo for each respective program.}}$$
+
+$${\color{red}\LARGE\textbf{Citizen Spooner inspired me to make these,}}$$
+
+$${\color{red}\LARGE\textbf{and he has full authority over whether}}$$
+
+$${\color{red}\LARGE\textbf{these projects stay up or not.}}$$
+
+> [!CAUTION]
+> **This program was not made, nor endorsed by Citizen Spooner, he cannot assist you in troubleshooting the relay, or the android port. Do not contact him, or join his discord asking for help, he will NOT help you with them as he did not make them or assist in their creation. If you have an issue, please submit the issue to this github repo for each respective program.**
+>
+> **Citizen Spooner inspired me to make these, and he has full authority over whether these projects stay up or not.**
+
+---
+
 A small Windows system-tray app that lets the Spooner telemetry app run on a **different PC** from Star Citizen.
 The same `SpoonerRelay.exe` runs on both PCs, in one of two modes:
 
