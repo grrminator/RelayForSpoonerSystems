@@ -8,7 +8,7 @@ namespace SpoonerRelay;
 public sealed class Sink
 {
     readonly RelayConfig cfg;
-    volatile bool logUp, cfgUp, bindsUp, keysUp, stateUp, gameRunning;
+    volatile bool logUp, cfgUp, bindsUp, mapsUp, keysUp, stateUp, gameRunning;
     int keysSent;
     int grpcConns;
     public Sink(RelayConfig c) => cfg = c;
@@ -17,7 +17,7 @@ public sealed class Sink
     static string TicksFile => Path.Combine(RelayConfig.Dir, "mirror-log.ticks");
 
     void UpdateStatus() => Status.Set(
-        $"Spooner PC -> {cfg.RemoteHost} | game {(!stateUp ? "?" : gameRunning ? "running" : "off")} | log {(logUp ? "live" : "down")} | cfg {(cfgUp ? "synced" : "down")} | binds {(bindsUp ? "synced" : "down")} | keys {(keysUp ? keysSent.ToString() : "down")} | gRPC {grpcConns}");
+        $"Spooner PC -> {cfg.RemoteHost} | game {(!stateUp ? "?" : gameRunning ? "running" : "off")} | log {(logUp ? "live" : "down")} | cfg {(cfgUp ? "synced" : "down")} | binds {(bindsUp ? "synced" : "down")} | profiles {(mapsUp ? "synced" : "down")} | keys {(keysUp ? keysSent.ToString() : "down")} | gRPC {grpcConns}");
 
     public Task Run(CancellationToken ct)
     {
@@ -33,6 +33,7 @@ public sealed class Sink
             Reconnect("log", LogLoop, v => logUp = v, ct),
             Reconnect("cfg", (s, t) => FileSync.Run(s, Path.Combine(cfg.MirrorDir, "USER.cfg"), "USER.cfg", "sink", master: false, null, t), v => cfgUp = v, ct),
             Reconnect("binds", (s, t) => FileSync.Run(s, FileSync.ActionMapsPath(cfg.MirrorDir), "keybinds (actionmaps.xml)", "sink", master: false, null, t), v => bindsUp = v, ct),
+            Reconnect("maps", (s, t) => MapsSync.Run(s, MapsSync.MappingsDir(cfg.MirrorDir), "sink", master: false, t), v => mapsUp = v, ct),
             Reconnect("keys", (s, t) => KeyPipe.Forward(s, n => { keysSent = n; UpdateStatus(); }, t), v => keysUp = v, ct),
             KeyPipe.Run(ct),
             GrpcListener(ct));

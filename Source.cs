@@ -66,6 +66,9 @@ public sealed class Source
                     case "binds":
                         await FileSync.Run(s, FileSync.ActionMapsPath(cfg.GameDir), "keybinds (actionmaps.xml)", "source", master: true, FileSync.KeybindsGuard, ct);
                         break;
+                    case "maps":
+                        await MapsSync.Run(s, MapsSync.MappingsDir(cfg.GameDir), "source", master: true, ct);
+                        break;
                     case "keys":
                         if (cfg.AcceptKeys) await KeyInjector.Serve(s, ct);
                         else Log.Write("[source] key link refused: \"Press keys sent from the Spooner PC\" is off in Settings");

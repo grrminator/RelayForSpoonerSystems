@@ -44,6 +44,7 @@ To Spooner, it looks like the game is installed locally:
 
 - **Game.log**: streamed live (new lines arrive within about 50 ms). A new game session starts a fresh mirror log automatically.
 - **USER.cfg** and **keybinds** (`user\client\0\Profiles\default\actionmaps.xml`): mirrored from the game PC, which is always the master. See *Which copy wins* below. When Spooner backs up the mirror copy and appends its telemetry block, the relay copies the change to the real `USER.cfg` on the game PC. Before every overwrite it saves a `USER.cfg.relay-bak-<date>` backup and keeps the last 5. **Restart Star Citizen afterwards**, because the game only reads `USER.cfg` at launch.
+- **Saved control profiles** (`user\client\0\Controls\Mappings\*.xml`, the profiles Spooner's KEYBINDS tab saves, shares and loads): synced both ways, the game PC wins. See *Which copy wins* below.
 - **gRPC**: Spooner connects to `127.0.0.1:50051` on its own PC, and the relay passes the traffic through to the game.
 
 ## Telemetry lines in USER.cfg (game PC)
@@ -106,6 +107,13 @@ Changes made on the Spooner PC afterwards (Spooner's SWITCH ON TELEMETRY or ADD 
 - **actionmaps.xml**: refused while Star Citizen is running (the game rewrites this file when it closes), and refused if it isn't valid XML.
 
 When a copy is refused, the game PC keeps its own and sends it back to the mirror. Both PCs save a `.relay-bak-<date>` backup before every overwrite and keep the last 5.
+
+**Saved control profiles** (`Controls\Mappings`) follow the same rule:
+
+- On every connect the game PC sends all its profiles. A mirror profile with the same name is replaced, and profiles you deleted on the game PC are removed from the mirror.
+- After that, a profile saved on the Spooner side (new or changed) is copied to the game PC if it is valid XML. If it replaces one there, the old one is backed up first in `Mappings\.relay-backups` (last 5 per profile).
+- Deleting a profile on the Spooner side is **not** passed on; the game PC keeps it. Deleting one on the game PC removes it from the mirror.
+- Both relays need this version for profiles to sync. With an older relay on either PC, everything else keeps working.
 
 ## Spooner's keybind buttons
 
