@@ -66,6 +66,9 @@ public sealed class Source
                     case "binds":
                         await FileSync.Run(s, FileSync.ActionMapsPath(cfg.GameDir), "keybinds (actionmaps.xml)", "source", master: true, FileSync.KeybindsGuard, ct);
                         break;
+                    case "attrs":
+                        await FileSync.Run(s, FileSync.AttributesPath(cfg.GameDir), "game options (attributes.xml)", "source", master: true, FileSync.ReadOnlyGuard, ct);
+                        break;
                     case "maps":
                         await MapsSync.Run(s, MapsSync.MappingsDir(cfg.GameDir), "source", master: true, ct);
                         break;

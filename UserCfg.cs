@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace SpoonerRelay;
 
 /// <summary>
 /// Makes sure the Spooner telemetry lines are in USER.cfg on the game PC, for when Spooner
-/// itself is not installed there. Only adds what is missing; never changes or removes existing lines.
+/// itself is not installed there. Adds what is missing, and (like Spooner 0.1.58+) turns the two on/off switches
+/// back on if they are set to anything but 1. Never changes or removes any other line.
 /// </summary>
 public static class UserCfg
 {
@@ -20,6 +22,24 @@ public static class UserCfg
         ("server.game.telemetry.debug.displayinfo", "1"),
     };
 
+    /// <summary>The two telemetry switches, the same check as Spooner's own telemetry_wrong().</summary>
+    static readonly Regex Switch = new(@"^\s*(grpc\.client\.server\.enabled|server\.game\.telemetry\.enabled)\s*=\s*([^;\s]*)",
+        RegexOptions.IgnoreCase);
+
+    static bool IsOn(string value) => value.Trim('"', '\'').ToLowerInvariant() is "1" or "true";
+
+    /// <summary>If this line is one of the telemetry switches, its key (lower case); otherwise null.</summary>
+    public static string? SwitchKey(string line)
+    {
+        var m = Switch.Match(line);
+        return m.Success ? m.Groups[1].Value.ToLowerInvariant() : null;
+    }
+
+    /// <summary>True if the file has the given switch turned on (= 1 / true) on an active line.</summary>
+    public static bool SwitchedOn(string text, string key) =>
+        text.Split('\n').Select(l => Switch.Match(l))
+            .Any(m => m.Success && m.Groups[1].Value.Equals(key, StringComparison.OrdinalIgnoreCase) && IsOn(m.Groups[2].Value));
+
     public enum Result { AlreadyPresent, Added, Failed }
 
     /// <summary>Checks USER.cfg in the game folder and appends any missing telemetry lines.</summary>
@@ -31,7 +51,20 @@ public static class UserCfg
             string text = File.Exists(path) ? ReadShared(path) : "";
             var present = ExistingKeys(text);
             var missing = Lines.Where(l => !present.Contains(l.Key)).ToList();
-            if (missing.Count == 0)
+
+            // A switch that is there but set to 0 (or anything but 1) leaves telemetry off: set it to 1 in place.
+            var fixedKeys = new List<string>();
+            var parts = text.Split('\n');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var m = Switch.Match(parts[i]);
+                if (!m.Success || IsOn(m.Groups[2].Value)) continue;
+                bool cr = parts[i].EndsWith('\r');
+                parts[i] = m.Groups[1].Value.ToLowerInvariant() + " = 1" + (cr ? "\r" : "");
+                fixedKeys.Add(m.Groups[1].Value.ToLowerInvariant());
+            }
+
+            if (missing.Count == 0 && fixedKeys.Count == 0)
             {
                 message = "USER.cfg already has the Spooner telemetry lines.";
                 return Result.AlreadyPresent;
@@ -39,15 +72,21 @@ public static class UserCfg
 
             if (File.Exists(path)) Backup(path);
 
-            var sb = new StringBuilder();
-            if (text.Length > 0 && !text.EndsWith('\n')) sb.Append("\r\n");
-            if (!text.Contains(Header)) { if (text.Length > 0) sb.Append("\r\n"); sb.Append(Header).Append("\r\n"); }
-            foreach (var (k, v) in missing) sb.Append(k).Append(" = ").Append(v).Append("\r\n");
-            File.AppendAllText(path, sb.ToString(), new UTF8Encoding(false));
+            var sb = new StringBuilder(string.Join('\n', parts));
+            if (missing.Count > 0)
+            {
+                if (sb.Length > 0 && sb[^1] != '\n') sb.Append("\r\n");
+                if (!text.Contains(Header)) { if (sb.Length > 0) sb.Append("\r\n"); sb.Append(Header).Append("\r\n"); }
+                foreach (var (k, v) in missing) sb.Append(k).Append(" = ").Append(v).Append("\r\n");
+            }
+            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
 
-            message = $"Added {missing.Count} Spooner telemetry line(s) to USER.cfg (backup saved)."
-                      + (GameRunning() ? " Restart Star Citizen for them to take effect." : "");
-            Log.Write("[source] " + message + " Added: " + string.Join(", ", missing.Select(m => m.Key)));
+            var did = new List<string>();
+            if (missing.Count > 0) did.Add($"added {missing.Count} Spooner telemetry line(s)");
+            if (fixedKeys.Count > 0) did.Add($"switched {string.Join(" and ", fixedKeys)} back on");
+            message = $"USER.cfg: {string.Join(", ", did)} (backup saved)."
+                      + (GameRunning() ? " Restart Star Citizen for this to take effect." : "");
+            Log.Write("[source] " + message + (missing.Count > 0 ? " Added: " + string.Join(", ", missing.Select(m => m.Key)) : ""));
             return Result.Added;
         }
         catch (Exception e)

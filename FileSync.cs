@@ -168,7 +168,11 @@ public static class FileSync
             .Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith(';') && !l.StartsWith("--") && !l.StartsWith("//"))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var keep = Active(theirs);
-        var lost = Active(ours).Where(l => !keep.Contains(l)).ToList();
+        string theirsText = Encoding.UTF8.GetString(theirs);
+        // Spooner (0.1.58+) switches telemetry back on by changing "... = 0" to "... = 1" in place. That replaces a
+        // line rather than losing a setting, so it is allowed - but only for those two switches, and only to "on".
+        var lost = Active(ours).Where(l => !keep.Contains(l))
+            .Where(l => UserCfg.SwitchKey(l) is not string k || !UserCfg.SwitchedOn(theirsText, k)).ToList();
         return lost.Count == 0 ? null : $"it would remove {lost.Count} of your settings: {string.Join(", ", lost.Take(5))}";
     }
 
@@ -183,6 +187,15 @@ public static class FileSync
         catch (Exception e) { return "not valid XML: " + e.Message; }
         return null;
     }
+
+    /// <summary>
+    /// attributes.xml (the game's Options, including the telemetry passphrase Spooner 0.1.63+ needs): copied from the
+    /// game PC only. Spooner never writes it, and a change on the Spooner side is never applied to the game PC.
+    /// </summary>
+    public static string? ReadOnlyGuard(byte[] ours, byte[] theirs) => "the game's Options are only copied from the game PC";
+
+    public static string AttributesPath(string buildDir) =>
+        Path.Combine(buildDir, "user", "client", "0", "Profiles", "default", "attributes.xml");
 
     public static string ActionMapsPath(string buildDir) =>
         Path.Combine(buildDir, "user", "client", "0", "Profiles", "default", "actionmaps.xml");

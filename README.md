@@ -44,6 +44,7 @@ To Spooner, it looks like the game is installed locally:
 
 - **Game.log**: streamed live (new lines arrive within about 50 ms). A new game session starts a fresh mirror log automatically.
 - **USER.cfg** and **keybinds** (`user\client\0\Profiles\default\actionmaps.xml`): mirrored from the game PC, which is always the master. See *Which copy wins* below. When Spooner backs up the mirror copy and appends its telemetry block, the relay copies the change to the real `USER.cfg` on the game PC. Before every overwrite it saves a `USER.cfg.relay-bak-<date>` backup and keeps the last 5. **Restart Star Citizen afterwards**, because the game only reads `USER.cfg` at launch.
+- **The game's Options** (`user\client\0\Profiles\default\attributes.xml`): copied from the game PC only, never back. Spooner 0.1.63+ reads the game's telemetry passphrase from it, so the Spooner side connects without you typing the passphrase in. It travels over your network like everything else the relay sends.
 - **Saved control profiles** (`user\client\0\Controls\Mappings\*.xml`, the profiles Spooner's KEYBINDS tab saves, shares and loads): synced both ways, the game PC wins. See *Which copy wins* below.
 - **gRPC**: Spooner connects to `127.0.0.1:50051` on its own PC, and the relay passes the traffic through to the game.
 
