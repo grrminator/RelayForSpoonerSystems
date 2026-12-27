@@ -50,7 +50,10 @@ To Spooner, it looks like the game is installed locally:
 
 ## Switching telemetry on (game PC)
 
-**Star Citizen 5.0:** switch telemetry on in the game's own **Options** and set a passphrase there. The game then
+**Star Citizen 5.0:** in the game, open **Options › Comms, FoIP, VR & Head Tracking**, turn **Game Telemetry** on,
+turn on the game telemetry **actions** setting (trigger actions, so the dash's buttons can ask the game itself to do
+things), and set a **passphrase**. Leave **Local Services Access** on local: the relay connects on the game PC itself.
+The game then
 serves it on its own port (2942). The relay copies the game's Options to the Spooner side, so Spooner finds the
 passphrase by itself.
 
