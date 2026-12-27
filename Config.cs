@@ -10,13 +10,15 @@ public sealed class RelayConfig
     public int RelayPort { get; set; } = 50600;           // source listens here, sink connects here
     // source (game PC) settings
     public string GameDir { get; set; } = @"D:\RSI\StarCitizen\LIVE";
-    public int GameGrpcPort { get; set; } = 50051;        // the game's local gRPC port
+    public int GameGrpcPort { get; set; } = 50051;        // the game's local gRPC port (4.x / old USER.cfg port lines)
+    public int GameGrpcPort5 { get; set; } = 2942;        // Star Citizen 5.0's own telemetry port
     public bool EnsureTelemetryLines { get; set; } = true; // add Spooner's lines to USER.cfg if missing
     public bool AcceptKeys { get; set; } = true;           // press keys sent from the Spooner PC (only into Star Citizen)
     // sink (Spooner PC) settings
     public string RemoteHost { get; set; } = "";          // IP or name of the game PC
     public string MirrorDir { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "SpoonerMirror", "LIVE");
     public int LocalGrpcPort { get; set; } = 50051;       // Spooner connects to 127.0.0.1:this
+    public int LocalGrpcPort5 { get; set; } = 2942;       // ...and this one (Spooner 0.2+ tries both)
     public bool StandIn { get; set; } = true;             // run a stand-in StarCitizen.exe while the game runs on the game PC
 
     public static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SpoonerRelay");

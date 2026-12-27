@@ -37,7 +37,8 @@ public sealed class Sink
             Reconnect("maps", (s, t) => MapsSync.Run(s, MapsSync.MappingsDir(cfg.MirrorDir), "sink", master: false, t), v => mapsUp = v, ct),
             Reconnect("keys", (s, t) => KeyPipe.Forward(s, n => { keysSent = n; UpdateStatus(); }, t), v => keysUp = v, ct),
             KeyPipe.Run(ct),
-            GrpcListener(ct));
+            GrpcListener(cfg.LocalGrpcPort, "grpc", ct),
+            GrpcListener(cfg.LocalGrpcPort5, "grpc5", ct));
     }
 
     /// <summary>
@@ -133,11 +134,11 @@ public sealed class Sink
         }
     }
 
-    async Task GrpcListener(CancellationToken ct)
+    async Task GrpcListener(int port, string channel, CancellationToken ct)
     {
-        var l = new TcpListener(IPAddress.Loopback, cfg.LocalGrpcPort);
+        var l = new TcpListener(IPAddress.Loopback, port);
         try { l.Start(); }
-        catch (SocketException e) { Log.Write($"[sink] cannot listen on 127.0.0.1:{cfg.LocalGrpcPort}: {e.Message}"); return; }
+        catch (SocketException e) { Log.Write($"[sink] cannot listen on 127.0.0.1:{port}: {e.Message}"); return; }
         using var reg = ct.Register(() => l.Stop());
         try
         {
@@ -149,7 +150,7 @@ public sealed class Sink
                     using (c)
                     {
                         c.NoDelay = true;
-                        var up = await Proto.Connect(cfg.RemoteHost, cfg.RelayPort, cfg.Token, "grpc", ct);
+                        var up = await Proto.Connect(cfg.RemoteHost, cfg.RelayPort, cfg.Token, channel, ct);
                         if (up == null) return;
                         Interlocked.Increment(ref grpcConns); UpdateStatus();
                         using (up.Value.C) { try { await Proto.Pipe(c.GetStream(), up.Value.S, ct); } catch { } }

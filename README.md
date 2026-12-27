@@ -36,8 +36,8 @@ The same `SpoonerRelay.exe` runs on both PCs, in one of two modes:
 
 | PC | Mode | What it does |
 |---|---|---|
-| Game PC | `source` | Watches `Game.log` / `game.log` and `USER.cfg` in your game folder, and forwards the game's local gRPC port (127.0.0.1:50051). Listens on the LAN, port 50600. |
-| Spooner PC | `sink` | Keeps a live **mirror folder** (`Game.log` + `USER.cfg`) and opens `127.0.0.1:50051` locally, tunnelled to the game PC. |
+| Game PC | `source` | Watches `Game.log` / `game.log` and `USER.cfg` in your game folder, and forwards the game's local telemetry ports (127.0.0.1:2942 for Star Citizen 5.0, and the old 127.0.0.1:50051). Listens on the LAN, port 50600. |
+| Spooner PC | `sink` | Keeps a live **mirror folder** (`Game.log` + `USER.cfg`) and opens `127.0.0.1:2942` and `127.0.0.1:50051` locally, tunnelled to the game PC. |
 
 Spooner on the second PC should point at the **mirror folder**, not `D:\RSI\StarCitizen\LIVE`.
 To Spooner, it looks like the game is installed locally:
@@ -46,24 +46,27 @@ To Spooner, it looks like the game is installed locally:
 - **USER.cfg** and **keybinds** (`user\client\0\Profiles\default\actionmaps.xml`): mirrored from the game PC, which is always the master. See *Which copy wins* below. When Spooner backs up the mirror copy and appends its telemetry block, the relay copies the change to the real `USER.cfg` on the game PC. Before every overwrite it saves a `USER.cfg.relay-bak-<date>` backup and keeps the last 5. **Restart Star Citizen afterwards**, because the game only reads `USER.cfg` at launch.
 - **The game's Options** (`user\client\0\Profiles\default\attributes.xml`): copied from the game PC only, never back. Spooner 0.1.63+ reads the game's telemetry passphrase from it, so the Spooner side connects without you typing the passphrase in. It travels over your network like everything else the relay sends.
 - **Saved control profiles** (`user\client\0\Controls\Mappings\*.xml`, the profiles Spooner's KEYBINDS tab saves, shares and loads): synced both ways, the game PC wins. See *Which copy wins* below.
-- **gRPC**: Spooner connects to `127.0.0.1:50051` on its own PC, and the relay passes the traffic through to the game.
+- **gRPC**: Spooner connects to `127.0.0.1:2942` (Star Citizen 5.0) or `127.0.0.1:50051` (older) on its own PC, and the relay passes the traffic through to the game.
 
-## Telemetry lines in USER.cfg (game PC)
+## Switching telemetry on (game PC)
 
-If Spooner isn't installed on the game PC, nothing else will add its telemetry lines to the game's `USER.cfg`, so the relay does it.
-Every time the relay starts in Game PC mode, it checks `USER.cfg` for these lines and appends any that are missing:
+**Star Citizen 5.0:** switch telemetry on in the game's own **Options** and set a passphrase there. The game then
+serves it on its own port (2942). The relay copies the game's Options to the Spooner side, so Spooner finds the
+passphrase by itself.
+
+The old 4.x "port lines" (`grpc.client.server.enabled / address / port`) force the old port instead. Spooner 0.2+
+takes them out of `USER.cfg` by itself, and the relay no longer adds them (and lets Spooner's removal through).
+
+Every time the relay starts in Game PC mode, it still checks `USER.cfg` for these two lines and appends any that are missing:
 
 ```
 ; --- Spooner Systems: the game's local telemetry feed. Remove these lines to switch it off. ---
-grpc.client.server.enabled = 1
-grpc.client.server.address = 127.0.0.1:50051
-grpc.client.server.port = 50051
 server.game.telemetry.enabled = 1
 server.game.telemetry.debug.displayinfo = 1
 ```
 
 - It takes a backup (`USER.cfg.relay-bak-<date>`, last 5 kept) before changing anything, and creates `USER.cfg` if there isn't one.
-- It never changes or removes lines that are already there. A key counts as present even with a different value, so `grpc.client.server.enabled = 0` is left alone.
+- It never removes lines, and changes only one: `server.game.telemetry.enabled` set to anything but 1 is switched back to 1.
 - If Star Citizen is running when lines are added, the tray tells you to restart the game.
 - Turn this off with the checkbox in Settings if you'd rather manage `USER.cfg` yourself. Otherwise removing the lines only lasts until the relay next starts.
 - To check manually, right-click the tray icon and choose **Check USER.cfg telemetry lines now**.
@@ -141,7 +144,7 @@ Spooner (Spooner Systems) only ticks a game folder that has `Bin64\StarCitizen.e
   - The game PC's relay reports every 2 seconds whether Star Citizen is running.
   - On the Spooner PC, `<mirror>\Bin64\StarCitizen.exe` is a copy of the relay (a hard link if the mirror is on the same drive, so it takes no extra space). While the real game runs, the relay starts it as an **idle stand-in** with no window, no network and no files. When the game closes, or the connection drops, it's stopped.
   - Spooner then sees the game start and stop and matches it to the mirror folder. You don't need `SC_ASSUME_GAME`. If you set it earlier, remove it with `reg delete HKCU\Environment /v SC_ASSUME_GAME /f` and restart Spooner.
-  - The stand-in carries no data. Telemetry still comes through the relay on `127.0.0.1:50051`, and the log through the mirrored `Game.log`.
+  - The stand-in carries no data. Telemetry still comes through the relay on `127.0.0.1:2942` / `127.0.0.1:50051`, and the log through the mirrored `Game.log`.
   - Turn it off in Settings (Spooner PC section) if you don't want it. A 0-byte placeholder is left so Spooner still accepts the folder.
 - Spooner's **SWITCH ON TELEMETRY** isn't needed: the relay adds those lines on the game PC. **ADD KEYBOARD KEYS** works from the Spooner PC with the game closed, and the result is sent to the game PC.
 - Things Spooner measures from the game process itself (FPS, the game's memory use) can't work from another PC. With the stand-in running, memory shows the stand-in's small figure, not the game's.

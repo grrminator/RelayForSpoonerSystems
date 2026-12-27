@@ -171,8 +171,11 @@ public static class FileSync
         string theirsText = Encoding.UTF8.GetString(theirs);
         // Spooner (0.1.58+) switches telemetry back on by changing "... = 0" to "... = 1" in place. That replaces a
         // line rather than losing a setting, so it is allowed - but only for those two switches, and only to "on".
+        // Spooner 0.2+ also takes out the old 4.x port lines (grpc.client.server.*), because Star Citizen 5.0 uses its
+        // own telemetry port: losing those three is allowed too.
         var lost = Active(ours).Where(l => !keep.Contains(l))
-            .Where(l => UserCfg.SwitchKey(l) is not string k || !UserCfg.SwitchedOn(theirsText, k)).ToList();
+            .Where(l => UserCfg.SwitchKey(l) is not string k || !UserCfg.SwitchedOn(theirsText, k))
+            .Where(l => UserCfg.OldPortKey(l) == null).ToList();
         return lost.Count == 0 ? null : $"it would remove {lost.Count} of your settings: {string.Join(", ", lost.Take(5))}";
     }
 

@@ -17,7 +17,7 @@ public sealed class SettingsForm : Form
     // game PC
     readonly GroupBox grpSource = NewGroup("Game PC");
     readonly CheckBox cbKeys = new() { Text = "Press keys sent from the Spooner PC (only into Star Citizen, only while it's in front)", AutoSize = true };
-    readonly CheckBox cbEnsure = new() { Text = "Add Spooner's telemetry lines to USER.cfg if missing", AutoSize = true };
+    readonly CheckBox cbEnsure = new() { Text = "Add Spooner's telemetry lines to USER.cfg if missing (5.0: also switch telemetry on in the game's Options)", AutoSize = true };
     readonly TextBox tbGameDir = new() { Anchor = AnchorStyles.Left | AnchorStyles.Right };
     readonly Label lblGameDirCheck = Hint("");
     readonly Label lblMyIp = Hint("");

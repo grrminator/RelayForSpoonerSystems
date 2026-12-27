@@ -77,9 +77,10 @@ public sealed class Source
                         else Log.Write("[source] key link refused: \"Press keys sent from the Spooner PC\" is off in Settings");
                         break;
                     case "grpc":
+                    case "grpc5":   // Star Citizen 5.0's own port
                         using (var g = new TcpClient { NoDelay = true })
                         {
-                            await g.ConnectAsync(IPAddress.Loopback, cfg.GameGrpcPort, ct);
+                            await g.ConnectAsync(IPAddress.Loopback, ch == "grpc5" ? cfg.GameGrpcPort5 : cfg.GameGrpcPort, ct);
                             await Proto.Pipe(s, g.GetStream(), ct);
                         }
                         break;

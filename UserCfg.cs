@@ -13,17 +13,20 @@ public static class UserCfg
 {
     public const string Header = "; --- Spooner Systems: the game's local telemetry feed. Remove these lines to switch it off. ---";
 
+    // Star Citizen 5.0 serves telemetry on its own port (2942) once it's switched on in the game's Options. The old
+    // grpc.client.server.* "port lines" force the 4.x port instead, and Spooner 0.2+ takes them out by itself, so
+    // the relay no longer adds them (OldPortKeys) - it only adds the two lines below if they're missing.
+    public static readonly HashSet<string> OldPortKeys = new(StringComparer.OrdinalIgnoreCase)
+        { "grpc.client.server.enabled", "grpc.client.server.address", "grpc.client.server.port" };
+
     static readonly (string Key, string Value)[] Lines =
     {
-        ("grpc.client.server.enabled", "1"),
-        ("grpc.client.server.address", "127.0.0.1:50051"),
-        ("grpc.client.server.port", "50051"),
         ("server.game.telemetry.enabled", "1"),
         ("server.game.telemetry.debug.displayinfo", "1"),
     };
 
-    /// <summary>The two telemetry switches, the same check as Spooner's own telemetry_wrong().</summary>
-    static readonly Regex Switch = new(@"^\s*(grpc\.client\.server\.enabled|server\.game\.telemetry\.enabled)\s*=\s*([^;\s]*)",
+    /// <summary>The telemetry switch (the old port switch is no longer turned on: see OldPortKeys).</summary>
+    static readonly Regex Switch = new(@"^\s*(server\.game\.telemetry\.enabled)\s*=\s*([^;\s]*)",
         RegexOptions.IgnoreCase);
 
     static bool IsOn(string value) => value.Trim('"', '\'').ToLowerInvariant() is "1" or "true";
@@ -32,6 +35,13 @@ public static class UserCfg
     public static string? SwitchKey(string line)
     {
         var m = Switch.Match(line);
+        return m.Success ? m.Groups[1].Value.ToLowerInvariant() : null;
+    }
+
+    /// <summary>If this active line sets one of the old 4.x port lines, its key; otherwise null.</summary>
+    public static string? OldPortKey(string line)
+    {
+        var m = Regex.Match(line, @"^\s*(grpc\.client\.server\.(?:enabled|address|port))\s*=", RegexOptions.IgnoreCase);
         return m.Success ? m.Groups[1].Value.ToLowerInvariant() : null;
     }
 
